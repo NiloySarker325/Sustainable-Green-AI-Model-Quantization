@@ -1,0 +1,6 @@
+Model,Precision,VRAM_GB,Total_Tokens,Time_s,Throughput_tok_s,Energy_Joules,Joules_per_Token,CO2_g
+microsoft/Phi-3.5-mini-instruct,FP16,7.12,2560,1066.48,2.4,71697.21,28.0067,6.9717
+microsoft/Phi-3.5-mini-instruct,8-bit,3.74,2560,434.95,5.89,22336.66,8.7253,2.2521
+microsoft/Phi-3.5-mini-instruct,4-bit_NF4,2.05,2560,205.03,12.49,10976.59,4.2877,1.1621
+microsoft/Phi-3.5-mini-instruct,GGUF_Q8_0,3.78,2524,116.84,21.6,7878.66,3.1215,0.8877
+microsoft/Phi-3.5-mini-instruct,GGUF_Q4_K_M,2.23,2384,74.31,32.08,4896.74,2.054,0.6168

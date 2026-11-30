@@ -4,31 +4,41 @@ venv/
 .venv/
 env/
 
-# Large Model Weights & Caches 
-models/
-hf_cache/
-*.gguf
-*.bin
-*.safetensors
-*.pt
-*.pth
-*.onnx
-
 # Python Bytecode & Caches
 __pycache__/
 *.py[cod]
 *$py.class
+.pytest_cache/
 .ipynb_checkpoints/
 
-# Environment Variables & Secrets (e.g., Hugging Face tokens)
-.env
+# Model Weights & Large Binaries ( on local storage / HF Hub)
+*.gguf
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.onnx
+models/
 
-# OS & Editor Files
+# Stray Pilot Plots & Temporary Outputs
+Figure_1.png
+Figure_2.png
+*.log
+*.tmp
+
+# OS, Editor & Cloud Sync Artifacts
 .DS_Store
 Thumbs.db
 desktop.ini
 .vscode/
 .idea/
 
-
-#results/
+# LaTeX Build Artifacts 
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.out
+*.synctex.gz
+*.toc

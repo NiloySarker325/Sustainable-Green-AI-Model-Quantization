@@ -1,0 +1,11 @@
+Model,Precision,MWh_per_1B,MWh_SD,Metric_Tons_CO2e
+Qwen2.5-3B,FP16,424.8,2.4,144.9
+Qwen2.5-3B,8-bit,911.9,14.3,310.9
+Qwen2.5-3B,4-bit_NF4,350.2,1.5,119.4
+Qwen2.5-3B,GGUF_Q8_0,236.6,5.3,80.7
+Qwen2.5-3B,GGUF_Q4_K_M,199.4,10.7,68.0
+Phi-3.5-mini,FP16,1810.2,132.0,617.3
+Phi-3.5-mini,8-bit,481.7,1.8,164.3
+Phi-3.5-mini,4-bit_NF4,297.9,0.3,101.6
+Phi-3.5-mini,GGUF_Q8_0,270.2,1.7,92.2
+Phi-3.5-mini,GGUF_Q4_K_M,215.8,4.4,73.6
