@@ -1,0 +1,10 @@
+{
+  "machine_label": "dell_cpu",
+  "os": "Windows 11",
+  "cpu": "Intel64 Family 6 Model 181 Stepping 0, GenuineIntel",
+  "ram_gb": 15.46,
+  "gpu": "None (CPU-only)",
+  "vram_gb": 0.0,
+  "pytorch_version": "2.15.0+cpu",
+  "cuda_available": false
+}

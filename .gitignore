@@ -1,44 +1,51 @@
 # Virtual Environments
 green_ai_env/
-venv/
 .venv/
+venv/
 env/
+ENV/
 
 # Python Bytecode & Caches
 __pycache__/
 *.py[cod]
 *$py.class
+*.egg-info/
 .pytest_cache/
-.ipynb_checkpoints/
+.mypy_cache/
 
-# Model Weights & Large Binaries ( on local storage / HF Hub)
+# Model Weights & Local Caches (never commit multi-GB weights)
 *.gguf
 *.safetensors
 *.bin
 *.pt
 *.pth
 *.onnx
-models/
+.cache/
+huggingface_cache/
 
-# Stray Pilot Plots & Temporary Outputs
-Figure_1.png
-Figure_2.png
-*.log
+# Temporary Benchmark Backups & Scratch Files
+*_backup_*.csv
+*backup*.csv
 *.tmp
+*.bak
+*.log
+.codecarbon.lock
+codecarbon_lock*
 
-# OS, Editor & Cloud Sync Artifacts
+# Jupyter / Notebooks
+.ipynb_checkpoints/
+
+# IDE & Editor Settings
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS Metadata
 .DS_Store
 Thumbs.db
 desktop.ini
-.vscode/
-.idea/
 
-# LaTeX Build Artifacts 
-*.aux
-*.bbl
-*.blg
-*.fdb_latexmk
-*.fls
-*.out
-*.synctex.gz
-*.toc
+# Secrets & Environment Variables
+.env
+.env.local

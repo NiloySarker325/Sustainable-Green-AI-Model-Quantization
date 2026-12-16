@@ -1,0 +1,10 @@
+{
+  "machine_label": "dell_7740",
+  "os": "Windows 11",
+  "cpu": "Intel64 Family 6 Model 158 Stepping 10, GenuineIntel",
+  "ram_gb": 31.76,
+  "gpu": "Quadro RTX 4000",
+  "vram_gb": 8.0,
+  "pytorch_version": "2.14.1+cu130",
+  "cuda_available": true
+}

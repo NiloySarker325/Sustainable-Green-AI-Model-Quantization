@@ -11,7 +11,7 @@ from tqdm import tqdm
 from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 from codecarbon import EmissionsTracker
 
-OLLAMA_BASE = "http://localhost:11434"
+OLLAMA_BASE = "http://127.0.0.1:11434"
 OLLAMA_GEN_URL = f"{OLLAMA_BASE}/api/generate"
 OLLAMA_TAGS_URL = f"{OLLAMA_BASE}/api/tags"
 

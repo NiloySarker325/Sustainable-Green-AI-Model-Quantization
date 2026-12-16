@@ -1,130 +1,122 @@
-# Quantization Runtime Versus Bit-Width: Energy, Accuracy, and VRAM-Cliff Behavior of Small LLMs on Consumer Hardware
+# Energy–Accuracy Trade-Off Analysis of Quantized Open-Source LLMs on Resource-Constrained Hardware
 
-Empirical Green AI benchmark evaluating token-level energy consumption, decoding throughput, memory footprint, and mathematical reasoning accuracy across open-source small language models (`Qwen2.5-3B-Instruct` and `Phi-3.5-mini-instruct`) under five precision and runtime setups on an 8 GB consumer GPU.
+Empirical systems benchmark measuring per-token inference energy (**J/token**), decoding throughput (**tok/s**), VRAM footprint, component power decomposition (**GPU / CPU / RAM**), and multi-step mathematical reasoning accuracy (**GSM8K**, $n = 250$) across **4 compact open-weight LLM families**, **5 precision/runtime configurations**, and **4 heterogeneous consumer laptops** (**204 energy trials total**).
 
-![Cross-Model Pareto Frontier and Energy per Token](results_scaled/paper_figures/fig1_pareto_energy.png)
+---
 
 ## Key Findings
 
-* **Runtime architecture dominates bit-width in VRAM-resident models (`Qwen2.5-3B`):** Compressing weights with memory-first `bitsandbytes` 8-bit (`LLM.int8()`) **increases** energy per token by **+114.6%** (`10.69 ± 0.17 J/tok` vs. `4.98 ± 0.03 J/tok` in FP16) due to dynamic outlier-splitting kernel overhead. At the exact same 8-bit precision, inference-first `GGUF Q8_0` via Ollama cuts energy by **44.3%** (`2.77 ± 0.06 J/tok`), and `GGUF Q4_K_M` cuts it by **53.1%** (`2.34 ± 0.13 J/tok`).
-* **The 8 GB VRAM cliff (`Phi-3.5-mini`):** Unquantized FP16 weights (`7.12 GB`) overflow usable 8 GB VRAM once CUDA contexts and KV caches load, forcing CPU RAM offloading. Throughput collapses to `4.17 ± 0.54 tok/s` and energy spikes to `21.21 ± 1.55 J/tok`. Moving to `GGUF Q4_K_M` eliminates the cliff, cutting energy by **88.1%** (`2.53 ± 0.05 J/tok`, `8.13×` faster) while retaining `73.2% ± 2.81%` 5-shot GSM8K accuracy.
-* **Cross-model Pareto dominance:** Quantized `Phi-3.5-mini` (`GGUF Q4_K_M`) consumes **49.2% less energy per token** and runs **44.5% faster** than unquantized `Qwen2.5-3B` (`FP16`), while delivering **+7.6 percentage points higher** GSM8K math accuracy.
-* **U.S. Data-Center Scale Impact (1B Queries):** Extrapolating to one billion production queries (`256 tok/query`, `PUE = 1.20`, `0.341 kg CO2e/kWh` U.S. grid intensity) yields savings of **225.4 to 1,594.4 MWh** and **76.9 to 543.7 metric tons of CO₂e**.
+1. **Runtime engine dominates bitwidth:** At identical 8-bit precision on an RTX 4070 Laptop GPU (8 GB VRAM), PyTorch + `bitsandbytes` 8-bit *increases* energy per token by **+57.2% to +114.6%** over FP16 on VRAM-resident models due to dequantization/kernel stalls that collapse throughput while fixed CPU + RAM power keeps burning. Switching to compiled C++ `GGUF_Q8_0` (Ollama / `llama.cpp`) cuts energy by **-62.5% to -85.4%** (`3.7x–14.6x` faster) at the exact same 8-bit width.
+2. **8 GB VRAM spillover cliff replicated across 3 GPUs:** `Phi-3.5-mini` FP16 (`7.12 GB` weights) overflows 8 GB VRAM into host RAM, collapsing throughput to `3.45–4.17 tok/s` and spiking energy to `16.34–29.13 J/tok`. Quantizing to `GGUF_Q4_K_M` eliminates **-86.8% to -93.4%** of energy cost (`1.47 J/tok` on RTX 4070; `1.91 J/tok` on Quadro RTX 4000).
+3. **Quantized larger models strictly dominate unquantized smaller models:** On the ASUS TUF F15, `Phi-3.5-mini GGUF_Q4_K_M` (`1.47 J/tok`, `84.9 tok/s`, `73.2%` GSM8K) outperforms `SmolLM2-1.7B FP16` (`3.31 J/tok`, `25.1 tok/s`, `44.8%` GSM8K) by **+28.4 percentage points** while using **55.7% less energy** at **3.38x higher speed**.
+4. **Ada Lovelace vs. Turing (Bandwidth vs. Efficiency):** On GGUF inference, the older 12 nm Turing Quadro RTX 4000 (256-bit GDDR6 bus, ~168 W total) decodes **1.04x–1.33x faster** than the 4 nm Ada RTX 4070 (128-bit bus, ~116 W total), yet the RTX 4070 uses **10.1%–24.0% less energy per token** across every GGUF config (**-31.3%** average across all 20 configs).
+5. **15 W CPU-only ultrabook vs. unoptimized GPU stacks:** Running `GGUF_Q4_K_M` on a CPU-only Intel Core Ultra 5 235U (`1.72–2.90 J/tok`) uses **48.0%–86.3% less energy per token** than an RTX 4070 running PyTorch `FP16`.
 
 ---
 
-## Scaled Benchmark Results (3-Trial Energy Mean ± SD | GSM8K n=250)
+## Hardware Testbed (4 Machines, 204 Trials)
 
-| Model Family | Precision / Runtime | Footprint (GB) | Throughput (tok/s) | Energy / Token (J/tok) | Δ Energy vs. FP16 | GSM8K Acc. (%, n=250) |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Qwen2.5-3B** | `FP16` (HF) | 5.75 | 23.46 ± 0.56 | 4.98 ± 0.03 | Baseline | **65.6 ± 3.01** |
-| **Qwen2.5-3B** | `8-bit` (bnb) | 3.16 | 6.56 ± 0.04 | 10.69 ± 0.17 | +114.6% | 63.2 ± 3.06 |
-| **Qwen2.5-3B** | `4-bit_NF4` (bnb) | 1.87 | 19.17 ± 0.05 | 4.10 ± 0.02 | -17.6% | **65.6 ± 3.01** |
-| **Qwen2.5-3B** | `GGUF_Q8_0` (Ollama) | 3.37 | 29.95 ± 0.06 | 2.77 ± 0.06 | -44.3% | 63.2 ± 3.06 |
-| **Qwen2.5-3B** | `GGUF_Q4_K_M` (Ollama) | 1.96 | **35.13 ± 0.05** | **2.34 ± 0.13** | **-53.1%** | 61.6 ± 3.08 |
-| **Phi-3.5-mini** | `FP16` (HF)* | 7.12 | 4.17 ± 0.54 | 21.21 ± 1.55 | Baseline | **82.4 ± 2.41** |
-| **Phi-3.5-mini** | `8-bit` (bnb) | 3.74 | 14.72 ± 0.08 | 5.64 ± 0.02 | -73.4% | 78.0 ± 2.63 |
-| **Phi-3.5-mini** | `4-bit_NF4` (bnb) | 2.05 | 29.58 ± 0.06 | 3.49 ± 0.00 | -83.5% | 77.6 ± 2.64 |
-| **Phi-3.5-mini** | `GGUF_Q8_0` (Ollama) | 3.78 | 27.44 ± 0.04 | 3.17 ± 0.02 | -85.1% | 74.8 ± 2.75 |
-| **Phi-3.5-mini** | `GGUF_Q4_K_M` (Ollama) | 2.23 | **33.90 ± 0.10** | **2.53 ± 0.05** | **-88.1%** | 73.2 ± 2.81 |
-
-*\*Exceeds 8 GB VRAM headroom with KV cache and OS overhead, triggering host CPU offloading (VRAM cliff).*
-
-### Additional Figures
-
-<details>
-<summary><strong>Figure 2: 8 GB VRAM Cliff & Multi-Trial Energy Stability</strong></summary>
-
-![VRAM Cliff and Trial Stability](results_scaled/paper_figures/fig2_vram_cliff_stability.png)
-</details>
-
-<details>
-<summary><strong>Figure 3: U.S. Production-Scale Electricity & Carbon Impact (1B Queries)</strong></summary>
-
-![U.S. Data-Center Extrapolation](results_scaled/paper_figures/fig3_datacenter_impact.png)
-</details>
+| Machine ID | Laptop Model | CPU | GPU (VRAM) | RAM | Mode & Scope | Status |
+| :--- | :--- | :--- | :--- | :---: | :--- | :---: |
+| `rtx4070` | **ASUS TUF Gaming F15** | Intel Core i7-13620H | NVIDIA RTX 4070 Laptop (8 GB, Ada) | 32 GB DDR5 | Full 20 configs (60 trials) + GSM8K ($n=250$) | Locked |
+| `dell_7740` | **Dell Precision 7740** | Intel Core i7-9750H | NVIDIA Quadro RTX 4000 (8 GB, Turing) | 32 GB DDR4 | Full 20 configs (60 trials) | Locked |
+| `dell_cpu` | **Dell Pro 16** | Intel Core Ultra 5 235U | None (CPU-only, 15 W PL1) | 16 GB | 8 GGUF configs (24 trials) | Locked |
+| `peer_gpu` | **ASUS ROG Zephyrus M16** | Intel Core i9-13900H | NVIDIA RTX 4070 Laptop (8 GB, Ada) | 16 GB DDR5 | Full 20 configs (60 trials) | Updating (`127.0.0.1` + SmolLM2 fix) |
 
 ---
 
-## Hardware Testbed & Tooling
+## Primary Results — ASUS TUF Gaming F15 (RTX 4070, 8 GB VRAM)
 
-* **Host System:** ASUS TUF Gaming F15 (Model FX507VI), Windows 11 (AC power connected)
-* **GPU:** NVIDIA GeForce RTX 4070 Laptop GPU (8 GB GDDR6 VRAM, Ada Lovelace)
-* **CPU / RAM:** 13th Gen Intel Core i7 / 32 GB DDR5
-* **Storage:** 2 TB Samsung 990 PRO NVMe SSD
-* **Runtimes:** Hugging Face `transformers` + `bitsandbytes` vs. Ollama (`llama.cpp` CUDA backend)
-* **Energy Telemetry:** CodeCarbon (NVML GPU + CPU/RAM estimation, 1 s polling)
-* **Accuracy Evaluation:** EleutherAI `lm-evaluation-harness` (5-shot GSM8K, greedy decoding)
+All 60 energy trials span `2,212–2,560` generated tokens (3 trials per config, median CV `1.44%`, `18/20` configs `< 3%` CV). Carbon projections use `256` tokens/query across `1B` queries at the U.S. national average grid intensity (`0.341 tCO₂e/MWh`).
+
+| Model Family | Precision / Runtime | VRAM (GB) | Speed (tok/s) | Energy (J/tok ± SD) | Δ vs. FP16 | GSM8K Flex (%) | 1B-Query $\text{tCO}_2\text{e}$ | Pareto? |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **SmolLM2-1.7B** | `FP16` (HF) | 3.19 | 25.12 ± 0.19 | 3.31 ± 0.02 | Baseline | 44.8 | 80.2 t | — |
+| **SmolLM2-1.7B** | `8-bit` (bnb) | 1.69 | 7.40 ± 0.15 | 6.89 ± 0.18 | +108.5% | 44.0 | 167.2 t | — |
+| **SmolLM2-1.7B** | `4-bit_NF4` (bnb) | 0.94 | 19.16 ± 0.67 | 2.82 ± 0.07 | -14.6% | 42.4 | 68.5 t | — |
+| **SmolLM2-1.7B** | `GGUF_Q8_0` (Ollama) | 1.70 | 108.27 ± 0.59 | 1.01 ± 0.01 | -69.5% | 47.2 | 24.4 t | **Yes** |
+| **SmolLM2-1.7B** | `GGUF_Q4_K_M` (Ollama) | 0.98 | **159.50 ± 1.76** | **0.72 ± 0.01** | **-78.1%** | 43.2 | **17.5 t** | **Yes** |
+| **Qwen2.5-3B** | `FP16` (HF) | 5.75 | 23.46 ± 0.56 | 4.98 ± 0.03 | Baseline | 65.6 | 120.7 t | — |
+| **Qwen2.5-3B** | `8-bit` (bnb) | 3.16 | 6.56 ± 0.04 | 10.69 ± 0.17 | +114.6% | 63.2 | 259.1 t | — |
+| **Qwen2.5-3B** | `4-bit_NF4` (bnb) | 1.87 | 19.17 ± 0.05 | 4.10 ± 0.02 | -17.6% | 65.6 | 99.5 t | — |
+| **Qwen2.5-3B** | `GGUF_Q8_0` (Ollama) | 3.37 | 63.52 ± 0.91 | 1.81 ± 0.05 | -63.7% | 63.2 | 43.9 t | — |
+| **Qwen2.5-3B** | `GGUF_Q4_K_M` (Ollama) | 1.96 | 99.02 ± 1.11 | 1.22 ± 0.01 | **-75.6%** | 61.6 | 29.5 t | **Yes** |
+| **Llama-3.2-3B** | `FP16` (HF) | 5.98 | 14.14 ± 0.98 | 6.09 ± 0.32 | Baseline | 70.0 | 147.7 t | — |
+| **Llama-3.2-3B** | `8-bit` (bnb) | 3.36 | 5.42 ± 0.14 | 9.57 ± 0.14 | +57.2% | 64.8 | 232.1 t | — |
+| **Llama-3.2-3B** | `4-bit_NF4` (bnb) | 2.05 | 11.48 ± 0.33 | 4.70 ± 0.09 | -22.9% | 63.6 | 113.9 t | — |
+| **Llama-3.2-3B** | `GGUF_Q8_0` (Ollama) | 3.19 | 60.84 ± 2.11 | 1.87 ± 0.06 | -69.4% | 69.2 | 45.2 t | — |
+| **Llama-3.2-3B** | `GGUF_Q4_K_M` (Ollama) | 1.88 | 96.42 ± 0.87 | 1.27 ± 0.01 | **-79.1%** | 57.6 | 30.8 t | — |
+| **Phi-3.5-mini** | `FP16` (HF, *VRAM cliff*) | 7.12 | 4.17 ± 0.54 | 21.21 ± 1.55 | Baseline | **82.4** | 514.4 t | **Yes** |
+| **Phi-3.5-mini** | `8-bit` (bnb) | 3.74 | 14.72 ± 0.08 | 5.64 ± 0.02 | -73.4% | 78.0 | 136.9 t | **Yes** |
+| **Phi-3.5-mini** | `4-bit_NF4` (bnb) | 2.05 | 29.58 ± 0.06 | 3.49 ± 0.00 | -83.5% | 77.6 | 84.7 t | **Yes** |
+| **Phi-3.5-mini** | `GGUF_Q8_0` (Ollama) | 3.78 | 54.62 ± 0.49 | 2.11 ± 0.01 | -90.0% | 74.8 | 51.3 t | **Yes** |
+| **Phi-3.5-mini** | `GGUF_Q4_K_M` (Ollama) | 2.23 | 84.91 ± 0.35 | 1.47 ± 0.003 | **-93.1%** | 73.2 | 35.5 t | **Yes** |
 
 ---
 
 ## Repository Structure
 
 ```text
-├── scale_energy.py                        # Resumable 3-trial CodeCarbon profiler (all 10 configs)
-├── scale_eval.py                          # Resumable 5-shot GSM8K runner (n=250, HF + Ollama)
-├── analyze_scaled.py                      # Merges energy + accuracy CSVs & runs 1B-query extrapolation
-├── generate_paper_figures.py              # Generates publication PNG & vector PDF figures (Figs. 1–3)
-├── Modelfile.q8 / Modelfile.q4            # Ollama Modelfiles for Qwen2.5-3B GGUF models
-├── Modelfile.phi35_q8 / Modelfile.phi35_q4# Ollama Modelfiles for Phi-3.5-mini GGUF models
-├── results_scaled/
-│   ├── energy_trials.csv                  # Raw 30-trial energy telemetry log
-│   ├── energy_summary_scaled.csv          # Aggregated Mean ± SD energy metrics
-│   ├── master_scaled_benchmark.csv        # Complete 10-configuration benchmark table
-│   ├── datacenter_extrapolation_scaled.csv# U.S. 1B-query MWh & tCO2e projections
-│   ├── eval_250/                          # Raw lm-eval JSON outputs (n=250)
-│   └── paper_figures/                     # Publication 300 DPI PNG and vector PDF figures
-├── requirements.txt
-└── LICENSE
-```
+├── scale_energy.py             # Main energy & throughput benchmark runner (HF + Ollama GGUF)
+├── scale_eval.py               # Deterministic GSM8K (n=250) accuracy evaluator via lm-eval
+├── fix_smollm2_hf_energy.py    # Chat-template patch for SmolLM2-1.7B HF energy trials
+├── fix_smollm2_hf_eval.py      # Chat-template patch for SmolLM2-1.7B HF GSM8K evaluation
+├── analyze_scaled.py           # Merges telemetry + GSM8K scores, Pareto & carbon analysis
+├── generate_paper_figures.py   # Generates publication-ready charts
+├── Modelfile.*                 # Custom Ollama Modelfiles for local GGUF configurations
+├── requirements.txt            # Python dependencies
+├── results_scaled/             # Primary ASUS TUF F15 dataset (energy, emissions, eval_250, figures)
+├── results_machines/           # Cross-hardware datasets (dell_7740/, dell_cpu/, peer_gpu/)
+└── legacy_phase1/              # Archived 2-model preliminary scripts & data
+Reproduction Guide
+1. Environment Setup (Windows / Linux)
+PowerShell
+git clone [https://github.com/NiloySarker325/Sustainable-Green-AI-Model-Quantization.git](https://github.com/NiloySarker325/Sustainable-Green-AI-Model-Quantization.git)
+cd Sustainable-Green-AI-Model-Quantization
 
----
-
-## Reproduction Steps
-
-### 1. Create Environment & Install Dependencies
-```powershell
 python -m venv green_ai_env
 .\green_ai_env\Scripts\Activate.ps1
+
+# Install PyTorch matching your CUDA driver (e.g., cu124 or cu130; use /whl/cpu for CPU-only)
+pip install torch --index-url [https://download.pytorch.org/whl/cu124](https://download.pytorch.org/whl/cu124)
 pip install -r requirements.txt
-```
-Install a CUDA-enabled build of PyTorch matching your local NVIDIA driver from [pytorch.org](https://pytorch.org/get-started/locally/).
+2. Pull GGUF Models into Ollama
+PowerShell
+ollama pull hf.co/bartowski/SmolLM2-1.7B-Instruct-GGUF:Q8_0
+ollama pull hf.co/bartowski/SmolLM2-1.7B-Instruct-GGUF:Q4_K_M
+ollama pull hf.co/bartowski/Qwen2.5-3B-Instruct-GGUF:Q8_0
+ollama pull hf.co/bartowski/Qwen2.5-3B-Instruct-GGUF:Q4_K_M
+ollama pull hf.co/bartowski/Llama-3.2-3B-Instruct-GGUF:Q8_0
+ollama pull hf.co/bartowski/Llama-3.2-3B-Instruct-GGUF:Q4_K_M
+ollama pull hf.co/bartowski/Phi-3.5-mini-instruct-GGUF:Q8_0
+ollama pull hf.co/bartowski/Phi-3.5-mini-instruct-GGUF:Q4_K_M
+3. Run Energy Telemetry Benchmarks
+Keep the machine plugged into AC power on Best Performance mode.
 
-### 2. Register Local GGUF Models in Ollama
-Download the `Q8_0` and `Q4_K_M` GGUF binaries for `Qwen2.5-3B-Instruct` and `Phi-3.5-mini-instruct`, update the `FROM` path inside each `Modelfile.*` (and `scale_energy.py`) to point to your local model directory, and register them with Ollama:
-```powershell
-ollama create qwen25-3b-q8 -f Modelfile.q8
-ollama create qwen25-3b-q4 -f Modelfile.q4
-ollama create phi35-q8 -f Modelfile.phi35_q8
-ollama create phi35-q4 -f Modelfile.phi35_q4
-```
+Important Windows Notes:
 
-### 3. Run Profiling, Evaluation, and Figure Generation
-```powershell
-# 1. Run 3-trial energy profiling across all 10 configurations
-python scale_energy.py
+Always query Ollama via http://127.0.0.1:11434 (with NO_PROXY="127.0.0.1,localhost") rather than localhost:11434 to avoid Windows' ~2 s/prompt IPv6 (::1) refusal timeout.
 
-# 2. Run 5-shot GSM8K accuracy benchmark (n=250) across all 10 configurations
+On transformers >= 5.x on Windows, set HF_DEACTIVATE_ASYNC_LOAD=1 and USE_HUB_KERNELS=0 before running Hugging Face models to avoid native safetensors async-load access violations and triton import errors.
+
+PowerShell
+$env:NO_PROXY = "127.0.0.1,localhost"
+$env:HF_DEACTIVATE_ASYNC_LOAD = "1"
+$env:USE_HUB_KERNELS = "0"
+
+# GGUF-only sweep (CPU-only or quick cross-hardware run)
+python -u scale_energy.py --out results_machines/<machine_id> --machine <machine_id> --mode gguf_only
+
+# Full 20-config GPU sweep (HF FP16/8-bit/4-bit + GGUF Q8_0/Q4_K_M)
+python -u scale_energy.py --out results_machines/<machine_id> --machine <machine_id> --mode full --llama-repo unsloth/Llama-3.2-3B-Instruct
+
+# Patch SmolLM2-1.7B HF trials with chat template so all 60 trials generate ~2,200+ tokens
+python -u fix_smollm2_hf_energy.py --out results_machines/<machine_id>
+4. Run Accuracy Evaluation & Analysis
+GSM8K accuracy is deterministic (do_sample=False, temperature 0.0) and only needs to be run once on a single CUDA machine:
+
+PowerShell
 python scale_eval.py
-
-# 3. Generate master benchmark tables and U.S. data-center extrapolations
 python analyze_scaled.py
-
-# 4. Generate publication-grade figures (PNG & PDF)
-python generate_paper_figures.py
-```
-
----
-
-## Citation
-
-If you use this benchmark code or dataset in your research, please cite:
-
-```bibtex
-@misc{bappy2026runtime,
-  author       = {Niloy Sarker Bappy},
-  title        = {Quantization Runtime Versus Bit-Width: Energy, Accuracy, and VRAM-Cliff Behavior of Small LLMs on Consumer Hardware},
-  year         = {2026},
-  howpublished = {\url{[https://github.com/NiloySarker325/Sustainable-Green-AI-Model-Quantization](https://github.com/NiloySarker325/Sustainable-Green-AI-Model-Quantization)}}
-}
-```
+License
+This project is licensed under the terms in LICENSE.txt.
