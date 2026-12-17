@@ -1,3 +1,17 @@
+# Manuscript & Paper Drafts (root-anchored so results_scaled/paper_figures/*.pdf stays tracked)
+/main.tex
+/Green_AI_Quantization_Paper.pdf
+
+# LaTeX Auxiliary Build Files
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.out
+*.synctex.gz
+*.toc
+
 # Virtual Environments
 green_ai_env/
 .venv/
