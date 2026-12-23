@@ -1,6 +1,11 @@
 # Manuscript & Paper Drafts (root-anchored so results_scaled/paper_figures/*.pdf stays tracked)
 /main.tex
+/refs.bib
 /Green_AI_Quantization_Paper.pdf
+/Figure_1.pdf
+/Figure_2.pdf
+/Figure_3.pdf   
+/Figure_4.pdf
 
 # LaTeX Auxiliary Build Files
 *.aux

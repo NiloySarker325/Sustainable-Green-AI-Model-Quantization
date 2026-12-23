@@ -11,7 +11,7 @@ import lm_eval
 from lm_eval.models.huggingface import HFLM
 from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 
-OLLAMA_TAGS_URL = "http://localhost:11434/api/tags"
+OLLAMA_TAGS_URL = "http://127.0.0.1:11434/api/tags"
 
 def get_models(llama_repo):
     return [
@@ -149,7 +149,7 @@ def main():
                 sys.executable, "-m", "lm_eval",
                 "--model", "local-completions",
                 "--tasks", "gsm8k",
-                "--model_args", f"model={ollama_tag},base_url=http://localhost:11434/v1/completions,tokenizer={hf_id},tokenized_requests=False,num_concurrent=1",
+                "--model_args", f"model={ollama_tag},base_url=http://127.0.0.1:11434/v1/completions,tokenizer={hf_id},tokenized_requests=False,num_concurrent=1",
                 "--limit", str(args.limit),
                 "--output_path", out_dir,
             ]
