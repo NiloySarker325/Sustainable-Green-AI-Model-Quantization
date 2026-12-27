@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use this dataset or code, please cite it as below."
+type: dataset
+title: "Energy and accuracy of quantized small language models on consumer laptops: dataset and code"
+authors:
+  - family-names: "Sarker Bappy"
+    given-names: "Niloy"
+    affiliation: "Minnesota State University, Mankato"
+  - name: "FNU Fahimuzzaman"
+    affiliation: "Minnesota State University, Mankato"
+license: MIT
+repository-code: "https://github.com/NiloySarker325/Sustainable-Green-AI-Model-Quantization"

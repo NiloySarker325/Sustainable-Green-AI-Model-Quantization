@@ -1,0 +1,12 @@
+{
+  "title": "Energy and accuracy of quantized small language models on consumer laptops: dataset and code",
+  "upload_type": "dataset",
+  "description": "Raw logs, accuracy results, scripts and Ollama Modelfiles for 204 energy trials covering four small language models, five quantization setups and four consumer laptops, with GSM8K accuracy for all 20 configurations and full-test-set scores for 12 of them.",
+  "creators": [
+    {"name": "Sarker Bappy, Niloy", "affiliation": "Minnesota State University, Mankato"},
+    {"name": "Fahimuzzaman, FNU", "affiliation": "Minnesota State University, Mankato"}
+  ],
+  "license": "MIT",
+  "access_right": "open",
+  "keywords": ["Green AI", "large language models", "quantization", "energy efficiency", "benchmarking"]
+}

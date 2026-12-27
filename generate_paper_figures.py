@@ -17,6 +17,7 @@ extrap_df = pd.read_csv(os.path.join(IN_DIR, "datacenter_extrapolation_scaled.cs
 master4_df = pd.read_csv(os.path.join(IN_DIR, "master_4machines_benchmark.csv"))
 
 plt.rcParams.update({
+    "pdf.fonttype": 42,  # embed TrueType fonts
     "font.family": "DejaVu Sans",
     "font.size": 9.5,
     "axes.titlesize": 10.8,
@@ -31,10 +32,10 @@ PREC_ORDER = ["FP16", "8-bit", "4-bit_NF4", "GGUF_Q8_0", "GGUF_Q4_K_M"]
 SHORT_MODELS = ["SmolLM2\n(1.7B)", "Qwen2.5\n(3B)", "Llama-3.2\n(3B)", "Phi-3.5\n(3.8B cliff)"]
 
 MODEL_COLORS = {
-    "SmolLM2-1.7B": "#1f77b4",
-    "Qwen2.5-3B":   "#ff7f0e",
-    "Llama-3.2-3B": "#2ca02c",
-    "Phi-3.5-mini": "#d62728",
+    "SmolLM2-1.7B": "#0072B2",
+    "Qwen2.5-3B":   "#E69F00",
+    "Llama-3.2-3B": "#009E73",
+    "Phi-3.5-mini": "#D55E00",
 }
 PREC_MARKERS = {
     "FP16":        "o",
@@ -51,7 +52,7 @@ PREC_LABELS = {
     "GGUF_Q4_K_M": "GGUF Q4_K_M (Ollama)",
 }
 
-US_GRID = 0.341  # kg CO2e / kWh (eGRID U.S. national average)
+US_GRID = 0.341  # kg CO2e / kWh (CodeCarbon U.S. rate)
 
 
 def save_fig(fig, name):
@@ -64,7 +65,8 @@ def save_fig(fig, name):
 # =====================================================================
 # FIGURE 1: 4-Model Energy-Accuracy Pareto Frontier & Runtime Breakdown
 # =====================================================================
-fig1, (ax1, ax2) = plt.subplots(2, 1, figsize=(8.2, 9.4))
+fig1a, ax1 = plt.subplots(figsize=(8.2, 4.7))
+fig1b, ax2 = plt.subplots(figsize=(8.2, 4.7))
 
 # Panel A: Pareto Frontier (Log X)
 pareto_col = "Pareto_Optimal" if "Pareto_Optimal" in master_df.columns else None
@@ -116,7 +118,6 @@ ax1.set_xlim(0.58, 28)
 ax1.set_ylim(35, 89)
 ax1.set_xlabel("Energy per Token (Joules/tok, Log Scale)  ← Lower is Better")
 ax1.set_ylabel("GSM8K Accuracy (%, Flexible-Extract, n = 250)  ↑ Better")
-ax1.set_title("(a) Energy and Accuracy of All 20 Configurations (RTX 4070)")
 ax1.grid(True, which="both", linestyle=":", alpha=0.45)
 
 c_handles = [mlines.Line2D([], [], color=MODEL_COLORS[m], marker="o", linestyle="None", markersize=7.2, label=m) for m in MODEL_ORDER]
@@ -147,18 +148,19 @@ ax2.set_xticks(x)
 ax2.set_xticklabels(["FP16\n(HF)", "8-bit\n(bnb)", "4-bit NF4\n(bnb)", "GGUF Q8_0\n(Ollama)", "GGUF Q4_K_M\n(Ollama)"], fontsize=8.4)
 ax2.set_ylabel("Energy per Token (Joules/tok)")
 ax2.set_ylim(0, master_df["Joules_Mean"].max() * 1.24)
-ax2.set_title("(b) Energy per Token by Model and Setup (RTX 4070)")
 ax2.grid(axis="y", linestyle=":", alpha=0.45)
 ax2.legend(loc="upper right", fontsize=8.0, frameon=True)
 
-plt.tight_layout()
-save_fig(fig1, "fig1_pareto_energy")
-plt.close(fig1)
+for panel, fig in (("a", fig1a), ("b", fig1b)):
+    fig.tight_layout()
+    save_fig(fig, f"Figure_1{panel}")
+    plt.close(fig)
 
 # =====================================================================
 # FIGURE 2: 8 GB VRAM Cliff & Multi-Trial Repeatability
 # =====================================================================
-fig2, (ax1, ax2) = plt.subplots(2, 1, figsize=(8.2, 9.4))
+fig2a, ax1 = plt.subplots(figsize=(8.2, 4.7))
+fig2b, ax2 = plt.subplots(figsize=(8.2, 4.7))
 
 # Panel A: Memory Footprint vs. Decoding Throughput (Log Y to show 4 -> 160 tok/s clearly)
 ax1.axvspan(6.5, 8.0, color="#ffcccc", alpha=0.42, label="OS + KV Cache Headroom Zone")
@@ -201,7 +203,6 @@ ax1.set_xlim(0.5, 8.4)
 ax1.set_ylim(3.2, 220)
 ax1.set_xlabel("Model Weight / File Footprint (GB)")
 ax1.set_ylabel("Decoding Throughput (tok/s, Log Scale)  ↑ Faster")
-ax1.set_title("(a) Memory Footprint vs. Throughput on 8 GB RTX 4070")
 ax1.grid(True, which="both", linestyle=":", alpha=0.45)
 
 h_f2 = [
@@ -214,19 +215,18 @@ ax1.legend(handles=h_f2, loc="upper right", fontsize=7.4, frameon=True)
 
 # Panel B: Trial-to-Trial Energy Stability (Trials 1 -> 2 -> 3)
 tracked_configs = [
-    ("Phi-3.5-mini", "FP16",        "#d62728", "s", "-",  "Phi-3.5 FP16 (VRAM Cliff)"),
-    ("Qwen2.5-3B",   "8-bit",       "#ff7f0e", "X", "--", "Qwen2.5 8-bit"),
-    ("Llama-3.2-3B", "8-bit",       "#2ca02c", "X", "-.", "Llama-3.2 8-bit"),
-    ("Qwen2.5-3B",   "FP16",        "#1f77b4", "o", "-",  "Qwen2.5 FP16 (VRAM-resident)"),
-    ("Phi-3.5-mini", "GGUF_Q4_K_M", "#9467bd", "D", "-",  "Phi-3.5 GGUF_Q4_K_M"),
-    ("SmolLM2-1.7B", "GGUF_Q4_K_M", "#17becf", "D", ":",  "SmolLM2 GGUF_Q4_K_M"),
+    ("Phi-3.5-mini", "FP16",        "#D55E00", "s", "-",  "Phi-3.5 FP16 (VRAM Cliff)"),
+    ("Qwen2.5-3B",   "8-bit",       "#E69F00", "X", "--", "Qwen2.5 8-bit"),
+    ("Llama-3.2-3B", "8-bit",       "#009E73", "X", "-.", "Llama-3.2 8-bit"),
+    ("Qwen2.5-3B",   "FP16",        "#0072B2", "o", "-",  "Qwen2.5 FP16 (VRAM-resident)"),
+    ("Phi-3.5-mini", "GGUF_Q4_K_M", "#AA4499", "D", "-",  "Phi-3.5 GGUF_Q4_K_M"),
+    ("SmolLM2-1.7B", "GGUF_Q4_K_M", "#56B4E9", "D", ":",  "SmolLM2 GGUF_Q4_K_M"),
 ]
 for m_name, prec, col, mk, ls, lbl in tracked_configs:
     sub = trials_df[(trials_df["Model_Short"] == m_name) & (trials_df["Precision"] == prec)].sort_values("Trial")
     if len(sub) > 0:
         ax2.plot(sub["Trial"], sub["Joules_per_Token"], color=col, marker=mk, linestyle=ls, lw=2.0, markersize=7, label=lbl)
 
-ax2.set_title("(b) Trial-to-Trial Energy Stability Across 3 Runs (15 s Cooldown)")
 ax2.set_xlabel("Consecutive Profiling Trial")
 ax2.set_ylabel("Measured Energy per Token (Joules/tok)")
 ax2.set_xticks([1, 2, 3])
@@ -235,14 +235,16 @@ ax2.set_ylim(0, max(25.5, trials_df["Joules_per_Token"].max() * 1.15))
 ax2.grid(True, linestyle=":", alpha=0.45)
 ax2.legend(loc="center right", bbox_to_anchor=(0.99, 0.62), fontsize=7.6, frameon=True)
 
-plt.tight_layout()
-save_fig(fig2, "fig2_vram_cliff_stability")
-plt.close(fig2)
+for panel, fig in (("a", fig2a), ("b", fig2b)):
+    fig.tight_layout()
+    save_fig(fig, f"Figure_2{panel}")
+    plt.close(fig)
 
 # =====================================================================
 # FIGURE 3: U.S. Data-Center Scale Impact (1B Queries, PUE=1.20)
 # =====================================================================
-fig3, (ax1, ax2) = plt.subplots(2, 1, figsize=(8.2, 9.4))
+fig3a, ax1 = plt.subplots(figsize=(8.2, 4.7))
+fig3b, ax2 = plt.subplots(figsize=(8.2, 4.7))
 
 x = np.arange(len(PREC_ORDER))
 w = 0.20
@@ -267,7 +269,6 @@ ax1.set_ylim(0, ymax)
 ax1.set_xticks(x)
 ax1.set_xticklabels(["FP16", "8-bit\n(bnb)", "4-bit NF4\n(bnb)", "GGUF\nQ8_0", "GGUF\nQ4_K_M"], fontsize=8.4)
 ax1.set_ylabel("Electricity Demand (MWh per 1B Queries)")
-ax1.set_title("(a) Electricity & Carbon per 1B Queries (PUE=1.20, 0.341 kg/kWh)")
 ax1.grid(axis="y", linestyle=":", alpha=0.45)
 ax1.legend(loc="upper right", fontsize=7.8, frameon=True)
 
@@ -302,7 +303,6 @@ ax2.set_ylim(ymin_s, ymax_s)
 ax2.set_xticks(xq)
 ax2.set_xticklabels(["8-bit\n(bnb)", "4-bit NF4\n(bnb)", "GGUF\nQ8_0", "GGUF\nQ4_K_M"], fontsize=8.4)
 ax2.set_ylabel("Net Electricity Saved vs. FP16 (MWh)")
-ax2.set_title("(b) Net Energy & Carbon Avoided vs. FP16 (Negative = Penalty)")
 ax2.grid(axis="y", linestyle=":", alpha=0.45)
 ax2.legend(loc="upper left", fontsize=7.8, frameon=True)
 
@@ -311,21 +311,23 @@ ax2_r.spines["top"].set_visible(False)
 ax2_r.set_ylim(ymin_s * US_GRID, ymax_s * US_GRID)
 ax2_r.set_ylabel("Net Carbon Avoided (Metric Tons CO₂e)")
 
-plt.tight_layout()
-save_fig(fig3, "fig3_datacenter_impact")
-plt.close(fig3)
+for panel, fig in (("a", fig3a), ("b", fig3b)):
+    fig.tight_layout()
+    save_fig(fig, f"Figure_4{panel}")
+    plt.close(fig)
 
 # =====================================================================
 # FIGURE 4: 4-Machine Cross-Hardware Replication & Race-to-Idle Plane
 # =====================================================================
-fig4, (ax1, ax2) = plt.subplots(2, 1, figsize=(8.2, 9.4))
+fig4a, ax1 = plt.subplots(figsize=(8.2, 4.7))
+fig4b, ax2 = plt.subplots(figsize=(8.2, 4.7))
 
 delta_col = "Energy_vs_FP16_%" if "Energy_vs_FP16_%" in master4_df.columns else "Delta_Energy_Pct"
 
 gpus = [
-    ("rtx4070",   "TUF F15 — RTX 4070 (32 GB)",       "#1976d2"),
-    ("peer_gpu",  "Zephyrus M16 — RTX 4070 (16 GB)",  "#8e24aa"),
-    ("dell_7740", "Precision 7740 — Quadro RTX 4000", "#2e7d32"),
+    ("rtx4070",   "TUF F15 — RTX 4070 (32 GB)",       "#0072B2"),
+    ("peer_gpu",  "Zephyrus M16 — RTX 4070 (16 GB)",  "#AA4499"),
+    ("dell_7740", "Precision 7740 — Quadro RTX 4000", "#009E73"),
 ]
 
 # Panel A: 3-GPU Replication of bnb 8-bit vs GGUF_Q4_K_M (% Delta vs FP16)
@@ -352,7 +354,6 @@ ax1.set_xticks(xm)
 ax1.set_xticklabels(SHORT_MODELS, fontsize=8.5)
 ax1.set_ylabel("Energy Change vs. FP16 Baseline (%)")
 ax1.set_ylim(-112, 228)
-ax1.set_title("(a) Energy Change on Three GPUs: bnb 8-bit and GGUF Q4")
 ax1.grid(axis="y", linestyle=":", alpha=0.45)
 
 leg_h = [Patch(facecolor=c, label=l) for _, l, c in gpus]
@@ -366,7 +367,7 @@ ax1.annotate("bnb 8-bit vs. FP16,\nmodels that fit: +20% to +195%",
 ax1.annotate("Phi-3.5 exceeds 8 GB in FP16:\nGGUF Q4_K_M saves\n91.3% to 93.4%",
              xy=(3.0, -4), xytext=(2.42, 36), fontsize=7.4,
              bbox=dict(boxstyle="round,pad=0.22", fc="#e8f5e9", ec="#a5d6a7", alpha=0.94),
-             arrowprops=dict(arrowstyle="->", color="#2e7d32", lw=0.9))
+             arrowprops=dict(arrowstyle="->", color="#009E73", lw=0.9))
 
 # Panel B: 4-Machine Race-to-Idle Iso-Energy Plane (Log-Log)
 thr_grid = np.logspace(np.log10(5), np.log10(235), 200)
@@ -379,10 +380,10 @@ for j_iso, lx, ly in iso_specs:
 
 model_mk = {"SmolLM2-1.7B": "o", "Qwen2.5-3B": "s", "Llama-3.2-3B": "^", "Phi-3.5-mini": "D"}
 mach_style = {
-    "peer_gpu":  ("#8e24aa", "#4a148c", 5),
-    "rtx4070":   ("#1976d2", "#0d47a1", 4),
-    "dell_7740": ("#2e7d32", "#1b5e20", 4),
-    "dell_cpu":  ("#ef6c00", "#bf360c", 4),
+    "peer_gpu":  ("#AA4499", "#4a148c", 5),
+    "rtx4070":   ("#0072B2", "#0d47a1", 4),
+    "dell_7740": ("#009E73", "#1b5e20", 4),
+    "dell_cpu":  ("#D55E00", "#bf360c", 4),
 }
 
 gg_all = master4_df[master4_df["Precision"].isin(["GGUF_Q8_0", "GGUF_Q4_K_M"])]
@@ -419,20 +420,20 @@ ax2.set_xlim(5.2, 235)
 ax2.set_ylim(14.5, 260)
 ax2.set_xlabel("Decoding Throughput (tok/s, Log Scale)  → Faster")
 ax2.set_ylabel("Time-Averaged System Power (Watts, Log Scale)")
-ax2.set_title("(b) Power vs. Throughput for GGUF on Four Laptops")
 ax2.grid(True, which="both", linestyle=":", alpha=0.35)
 
 handles_b = [
-    mlines.Line2D([], [], color="#8e24aa", marker="o", linestyle="None", markersize=6.4, label="Zephyrus M16 RTX 4070 (filled=Q4, hollow=Q8)"),
-    mlines.Line2D([], [], color="#1976d2", marker="o", linestyle="None", markersize=6.4, label="TUF F15 RTX 4070 (filled=Q4, hollow=Q8)"),
-    mlines.Line2D([], [], color="#2e7d32", marker="o", linestyle="None", markersize=6.4, label="Precision 7740 Q4000 (filled=Q4, hollow=Q8)"),
-    mlines.Line2D([], [], color="#ef6c00", marker="o", linestyle="None", markersize=6.4, label="Dell Pro 16 CPU (filled=Q4, hollow=Q8)"),
+    mlines.Line2D([], [], color="#AA4499", marker="o", linestyle="None", markersize=6.4, label="Zephyrus M16 RTX 4070 (filled=Q4, hollow=Q8)"),
+    mlines.Line2D([], [], color="#0072B2", marker="o", linestyle="None", markersize=6.4, label="TUF F15 RTX 4070 (filled=Q4, hollow=Q8)"),
+    mlines.Line2D([], [], color="#009E73", marker="o", linestyle="None", markersize=6.4, label="Precision 7740 Q4000 (filled=Q4, hollow=Q8)"),
+    mlines.Line2D([], [], color="#D55E00", marker="o", linestyle="None", markersize=6.4, label="Dell Pro 16 CPU (filled=Q4, hollow=Q8)"),
     mlines.Line2D([], [], color="none", marker="None", linestyle="None", label="Shapes: ● Smol2  ■ Qwen2.5  ▲ Llama3.2  ◆ Phi3.5"),
 ]
 ax2.legend(handles=handles_b, loc="lower right", fontsize=7.2, frameon=True, handletextpad=0.35)
 
-plt.tight_layout()
-save_fig(fig4, "fig4_cross_hardware_replication")
-plt.close(fig4)
+for panel, fig in (("a", fig4a), ("b", fig4b)):
+    fig.tight_layout()
+    save_fig(fig, f"Figure_3{panel}")
+    plt.close(fig)
 
-print(f"\nAll 4 camera-ready publication figures saved to: {FIG_DIR}")
+print(f"\nAll 8 publication figures saved to: {FIG_DIR}")
