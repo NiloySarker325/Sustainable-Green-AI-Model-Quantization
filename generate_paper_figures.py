@@ -93,9 +93,9 @@ annots_f1 = [
     ("Qwen2.5-3B",   "GGUF_Q4_K_M", "Qwen2.5 Q4\n(1.22 J/t, 61.6%)", (-84, 12)),
     ("Phi-3.5-mini", "GGUF_Q4_K_M", "Phi-3.5 Q4\n(1.47 J/t, 73.2%)", (-106, 20)),
     ("Phi-3.5-mini", "GGUF_Q8_0",   "Phi-3.5 Q8\n(2.11 J/t, 74.8%)", (14, -14)),
-    ("Phi-3.5-mini", "4-bit_NF4",   "Phi-3.5 NF4\n(3.49 J/t, 77.6%)", (10, 11)),
-    ("Phi-3.5-mini", "FP16",        "Phi-3.5 FP16 (VRAM Cliff)\n(21.21 J/t, 82.4%)", (-136, -24)),
-    ("Qwen2.5-3B",   "8-bit",       "bnb 8-bit, models that fit\n(6.9–10.7 J/t)", (-92, -38)),
+    ("Phi-3.5-mini", "4-bit_NF4",   "Phi-3.5 NF4\n(3.74 J/t, 77.6%)", (10, 11)),
+    ("Phi-3.5-mini", "FP16",        "Phi-3.5 FP16 (VRAM Cliff)\n(20.69 J/t, 82.4%)", (-136, -24)),
+    ("Qwen2.5-3B",   "8-bit",       "bnb 8-bit, models that fit\n(6.9–14.7 J/t)", (-92, -38)),
 ]
 for mod, prec, text, offset in annots_f1:
     sub = master_df[(master_df["Model_Short"] == mod) & (master_df["Precision"] == prec)]
@@ -178,9 +178,9 @@ annots_f2 = [
     ("SmolLM2-1.7B", "GGUF_Q4_K_M", "SmolLM2 Q4\n(159.5 tok/s)", (16, -6)),
     ("Qwen2.5-3B",   "GGUF_Q4_K_M", "Qwen2.5 / Llama3.2 Q4\n(96–99 tok/s)", (18, 6)),
     ("Phi-3.5-mini", "GGUF_Q4_K_M", "Phi-3.5 Q4\n(84.9 tok/s)", (18, -14)),
-    ("Phi-3.5-mini", "FP16",        "Phi-3.5 FP16 (VRAM Cliff)\n7.12 GB → 4.17 tok/s", (-118, 16)),
-    ("Qwen2.5-3B",   "FP16",        "Qwen2.5 FP16\n(5.75 GB, 23.5 tok/s)", (-96, 14)),
-    ("Llama-3.2-3B", "8-bit",       "bnb 8-bit\n(5.4–7.4 tok/s)", (18, -12)),
+    ("Phi-3.5-mini", "FP16",        "Phi-3.5 FP16 (VRAM Cliff)\n7.12 GB → 3.42 tok/s", (-118, 16)),
+    ("Qwen2.5-3B",   "FP16",        "Qwen2.5 FP16\n(5.75 GB, 10.7 tok/s)", (-96, 14)),
+    ("Llama-3.2-3B", "8-bit",       "bnb 8-bit\n(3.4–7.4 tok/s)", (18, -12)),
 ]
 for mod, prec, text, offset in annots_f2:
     sub = master_df[(master_df["Model_Short"] == mod) & (master_df["Precision"] == prec)]
@@ -200,7 +200,7 @@ ax1.set_yscale("log")
 ax1.set_yticks([4, 8, 15, 30, 60, 100, 160])
 ax1.get_yaxis().set_major_formatter(plt.ScalarFormatter())
 ax1.set_xlim(0.5, 8.4)
-ax1.set_ylim(3.2, 220)
+ax1.set_ylim(2.6, 220)
 ax1.set_xlabel("Model Weight / File Footprint (GB)")
 ax1.set_ylabel("Decoding Throughput (tok/s, Log Scale)  ↑ Faster")
 ax1.grid(True, which="both", linestyle=":", alpha=0.45)
@@ -298,7 +298,7 @@ for idx_m, mod in enumerate(MODEL_ORDER):
         )
 
 ax2.axhline(0, color="#222222", linewidth=1.0)
-ymin_s, ymax_s = -750, 2080
+ymin_s, ymax_s = -980, 2080
 ax2.set_ylim(ymin_s, ymax_s)
 ax2.set_xticks(xq)
 ax2.set_xticklabels(["8-bit\n(bnb)", "4-bit NF4\n(bnb)", "GGUF\nQ8_0", "GGUF\nQ4_K_M"], fontsize=8.4)
